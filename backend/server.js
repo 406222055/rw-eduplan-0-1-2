@@ -226,6 +226,7 @@ function buildStudentSummary(data) {
         risk: "normal",
         className: "未知班级",
         submissions: [],
+        progress: [],
         reviewedCount: 0,
         totalSubmissions: 0,
         averageScore: 0,
@@ -234,9 +235,10 @@ function buildStudentSummary(data) {
     const student = studentMap.get(name);
     const assignment = data.assignments.find((entry) => entry.id === submission.assignmentId);
     student.submissions.push({
+      type: "submission",
       submissionId: submission.id,
       assignmentId: submission.assignmentId,
-      assignmentTitle: assignment ? assignment.title : "未知作业",
+      title: assignment ? assignment.title : "未知作业",
       score: submission.score,
       status: submission.status,
       submittedAt: submission.submittedAt,
@@ -256,6 +258,7 @@ function buildStudentSummary(data) {
         risk: progress.risk,
         className: "未知班级",
         submissions: [],
+        progress: [],
         reviewedCount: 0,
         totalSubmissions: 0,
         averageScore: 0,
@@ -265,6 +268,16 @@ function buildStudentSummary(data) {
     student.risk = progress.risk;
     const classInfo = data.classes.find((entry) => entry.id === progress.classId);
     if (classInfo) student.className = classInfo.name;
+    student.progress.push({
+      type: "progress",
+      progressId: progress.id,
+      courseName: progress.courseName,
+      completedLessons: progress.completedLessons,
+      totalLessons: progress.totalLessons,
+      mastery: progress.mastery,
+      note: progress.note,
+      updatedAt: progress.updatedAt,
+    });
   });
 
   const result = Array.from(studentMap.values()).map((student) => {
@@ -282,6 +295,7 @@ function buildStudentSummary(data) {
       submissions: student.submissions.sort((a, b) =>
         a.submittedAt.localeCompare(b.submittedAt),
       ),
+      progress: student.progress.sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)),
     };
   });
 

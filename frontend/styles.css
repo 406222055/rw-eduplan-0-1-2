@@ -395,6 +395,56 @@ button[type="submit"],
   color: var(--muted);
 }
 
+.type-tag {
+  display: inline-block;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.submission-tag {
+  background: #e9f3ef;
+  color: var(--primary-dark);
+}
+
+.progress-tag {
+  background: #e8eff7;
+  color: var(--blue);
+}
+
+.summary-table tbody tr.progress-item {
+  background: #f7fafd;
+}
+
+.summary-table tbody tr.progress-item.risk-row {
+  background: #fef2f1;
+}
+
+.meta.small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.mastery-cell {
+  min-width: 120px;
+}
+
+.mastery-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+
+.progress-bar.small {
+  width: 100%;
+  height: 6px;
+}
+
 .toast {
   position: fixed;
   right: 18px;

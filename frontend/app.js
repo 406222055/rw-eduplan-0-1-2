@@ -170,7 +170,7 @@ function renderProgress() {
 function renderStudentSummary() {
   const students = state.studentSummary;
   if (!students || students.length === 0) {
-    $("#studentSummaryBody").innerHTML = '<tr><td colspan="6" class="empty-row">暂无学生数据</td></tr>';
+    $("#studentSummaryBody").innerHTML = '<tr><td colspan="7" class="empty-row">暂无学生数据</td></tr>';
     $("#studentSummaryFoot").innerHTML = "";
     return;
   }
@@ -181,8 +181,18 @@ function renderStudentSummary() {
   students.forEach((student) => {
     const isAttention = student.risk === "attention";
     const submissions = student.submissions || [];
+    const progressList = student.progress || [];
 
-    if (submissions.length === 0) {
+    const items = [
+      ...submissions.map((s) => ({ ...s, kind: "submission" })),
+      ...progressList.map((p) => ({ ...p, kind: "progress" })),
+    ].sort((a, b) => {
+      const dateA = a.submittedAt || a.updatedAt || "";
+      const dateB = b.submittedAt || b.updatedAt || "";
+      return dateA.localeCompare(dateB);
+    });
+
+    if (items.length === 0) {
       bodyRows.push(`
         <tr class="${isAttention ? "risk-row" : ""}">
           <td class="student-cell">
@@ -190,50 +200,84 @@ function renderStudentSummary() {
             ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
           </td>
           <td>${student.className || "-"}</td>
-          <td class="muted">暂无提交</td>
-          <td>-</td>
-          <td>-</td>
-          <td>-</td>
+          <td colspan="5" class="muted">暂无记录</td>
         </tr>
       `);
     } else {
-      submissions.forEach((sub, idx) => {
-        const isReviewed = sub.status === "reviewed";
-        bodyRows.push(`
-          <tr class="${isAttention ? "risk-row" : ""}">
-            ${idx === 0 ? `
-              <td class="student-cell" rowspan="${submissions.length}">
-                <span class="student-name">${student.studentName}</span>
-                ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+      items.forEach((item, idx) => {
+        if (item.kind === "submission") {
+          const isReviewed = item.status === "reviewed";
+          bodyRows.push(`
+            <tr class="${isAttention ? "risk-row" : ""}">
+              ${idx === 0 ? `
+                <td class="student-cell" rowspan="${items.length}">
+                  <span class="student-name">${student.studentName}</span>
+                  ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+                </td>
+                <td rowspan="${items.length}">${student.className || "-"}</td>
+              ` : ""}
+              <td><span class="type-tag submission-tag">作业</span></td>
+              <td>${item.title}</td>
+              <td class="score-cell">${isReviewed ? item.score : '<span class="muted">待批改</span>'}</td>
+              <td>
+                <span class="pill ${isReviewed ? "" : "warning"}">
+                  ${isReviewed ? "已批改" : "待批改"}
+                </span>
               </td>
-              <td rowspan="${submissions.length}">${student.className || "-"}</td>
-            ` : ""}
-            <td>${sub.assignmentTitle}</td>
-            <td class="score-cell">${isReviewed ? sub.score : '<span class="muted">待批改</span>'}</td>
-            <td>
-              <span class="pill ${isReviewed ? "" : "warning"}">
-                ${isReviewed ? "已批改" : "待批改"}
-              </span>
-            </td>
-            <td class="time-cell">
-              ${sub.reviewedAt ? new Date(sub.reviewedAt).toLocaleString("zh-CN") : '<span class="muted">-</span>'}
-            </td>
-          </tr>
-        `);
+              <td class="time-cell">
+                ${item.reviewedAt ? new Date(item.reviewedAt).toLocaleString("zh-CN") : '<span class="muted">-</span>'}
+              </td>
+            </tr>
+          `);
+        } else {
+          const percent = Math.min(
+            100,
+            Math.round((item.completedLessons / item.totalLessons) * 100),
+          );
+          bodyRows.push(`
+            <tr class="progress-item ${isAttention ? "risk-row" : ""}">
+              ${idx === 0 ? `
+                <td class="student-cell" rowspan="${items.length}">
+                  <span class="student-name">${student.studentName}</span>
+                  ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+                </td>
+                <td rowspan="${items.length}">${student.className || "-"}</td>
+              ` : ""}
+              <td><span class="type-tag progress-tag">进度</span></td>
+              <td>
+                <div>${item.courseName}</div>
+                <div class="meta small">${item.completedLessons}/${item.totalLessons} 课时 · ${item.note || "暂无备注"}</div>
+              </td>
+              <td class="mastery-cell">
+                <div class="mastery-value">${item.mastery}%</div>
+                <div class="progress-bar small"><span style="width:${percent}%"></span></div>
+              </td>
+              <td>
+                <span class="pill ${item.mastery < 60 ? "danger" : ""}">
+                  掌握度 ${item.mastery}%
+                </span>
+              </td>
+              <td class="time-cell">
+                ${new Date(item.updatedAt).toLocaleString("zh-CN")}
+              </td>
+            </tr>
+          `);
+        }
       });
     }
 
     footRows.push(`
       <tr class="avg-row">
         <td class="student-cell">
-        <span class="student-name">${student.studentName}</span>
-        ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+          <span class="student-name">${student.studentName}</span>
+          ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
         </td>
         <td>${student.className || "-"}</td>
         <td colspan="2" class="avg-label">
           已批改 ${student.reviewedCount || 0} / 共提交 ${student.totalSubmissions || 0}
+          ${progressList.length ? ` · 学习进度 ${progressList.length} 项` : ""}
         </td>
-        <td class="avg-score" colspan="2">
+        <td class="avg-score" colspan="3">
           平均分：<strong>${student.reviewedCount ? student.averageScore : "—"}</strong>
           ${student.reviewedCount ? "" : '<span class="muted small">(暂无已批改作业)</span>'}
         </td>
