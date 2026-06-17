@@ -56,6 +56,16 @@
       "startsAt": "2026-06-18T14:00",
       "endsAt": "2026-06-18T15:30",
       "status": "scheduled"
+    },
+    {
+      "id": "schedule-e8e29c69",
+      "title": "冲突测试课程",
+      "classId": "class-1",
+      "teacherId": "teacher-1",
+      "room": "A203",
+      "startsAt": "2026-06-18T09:00",
+      "endsAt": "2026-06-18T10:30",
+      "status": "scheduled"
     }
   ],
   "assignments": [

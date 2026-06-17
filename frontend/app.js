@@ -5,6 +5,7 @@ const state = {
   assignments: [],
   submissions: [],
   progress: [],
+  studentSummary: [],
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -166,6 +167,84 @@ function renderProgress() {
     .join("");
 }
 
+function renderStudentSummary() {
+  const students = state.studentSummary;
+  if (!students || students.length === 0) {
+    $("#studentSummaryBody").innerHTML = '<tr><td colspan="6" class="empty-row">暂无学生数据</td></tr>';
+    $("#studentSummaryFoot").innerHTML = "";
+    return;
+  }
+
+  const bodyRows = [];
+  const footRows = [];
+
+  students.forEach((student) => {
+    const isAttention = student.risk === "attention";
+    const submissions = student.submissions || [];
+
+    if (submissions.length === 0) {
+      bodyRows.push(`
+        <tr class="${isAttention ? "risk-row" : ""}">
+          <td class="student-cell">
+            <span class="student-name">${student.studentName}</span>
+            ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+          </td>
+          <td>${student.className || "-"}</td>
+          <td class="muted">暂无提交</td>
+          <td>-</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+      `);
+    } else {
+      submissions.forEach((sub, idx) => {
+        const isReviewed = sub.status === "reviewed";
+        bodyRows.push(`
+          <tr class="${isAttention ? "risk-row" : ""}">
+            ${idx === 0 ? `
+              <td class="student-cell" rowspan="${submissions.length}">
+                <span class="student-name">${student.studentName}</span>
+                ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+              </td>
+              <td rowspan="${submissions.length}">${student.className || "-"}</td>
+            ` : ""}
+            <td>${sub.assignmentTitle}</td>
+            <td class="score-cell">${isReviewed ? sub.score : '<span class="muted">待批改</span>'}</td>
+            <td>
+              <span class="pill ${isReviewed ? "" : "warning"}">
+                ${isReviewed ? "已批改" : "待批改"}
+              </span>
+            </td>
+            <td class="time-cell">
+              ${sub.reviewedAt ? new Date(sub.reviewedAt).toLocaleString("zh-CN") : '<span class="muted">-</span>'}
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    footRows.push(`
+      <tr class="avg-row">
+        <td class="student-cell">
+        <span class="student-name">${student.studentName}</span>
+        ${isAttention ? '<span class="pill danger small">需关注</span>' : ""}
+        </td>
+        <td>${student.className || "-"}</td>
+        <td colspan="2" class="avg-label">
+          已批改 ${student.reviewedCount || 0} / 共提交 ${student.totalSubmissions || 0}
+        </td>
+        <td class="avg-score" colspan="2">
+          平均分：<strong>${student.reviewedCount ? student.averageScore : "—"}</strong>
+          ${student.reviewedCount ? "" : '<span class="muted small">(暂无已批改作业)</span>'}
+        </td>
+      </tr>
+    `);
+  });
+
+  $("#studentSummaryBody").innerHTML = bodyRows.join("");
+  $("#studentSummaryFoot").innerHTML = footRows.join("");
+}
+
 function render(data) {
   Object.assign(state, data);
   renderSummary(data.summary);
@@ -174,10 +253,15 @@ function render(data) {
   renderAssignments();
   renderSubmissions();
   renderProgress();
+  renderStudentSummary();
 }
 
 async function load() {
-  render(await request("/api/overview"));
+  const [overview, summary] = await Promise.all([
+    request("/api/overview"),
+    request("/api/student-summary"),
+  ]);
+  render({ ...overview, studentSummary: summary.students });
 }
 
 async function submitForm(form, url, successText) {

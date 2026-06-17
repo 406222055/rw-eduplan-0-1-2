@@ -215,6 +215,79 @@ function summarize(data) {
   };
 }
 
+function buildStudentSummary(data) {
+  const studentMap = new Map();
+
+  data.submissions.forEach((submission) => {
+    const name = submission.studentName;
+    if (!studentMap.has(name)) {
+      studentMap.set(name, {
+        studentName: name,
+        risk: "normal",
+        className: "未知班级",
+        submissions: [],
+        reviewedCount: 0,
+        totalSubmissions: 0,
+        averageScore: 0,
+      });
+    }
+    const student = studentMap.get(name);
+    const assignment = data.assignments.find((entry) => entry.id === submission.assignmentId);
+    student.submissions.push({
+      submissionId: submission.id,
+      assignmentId: submission.assignmentId,
+      assignmentTitle: assignment ? assignment.title : "未知作业",
+      score: submission.score,
+      status: submission.status,
+      submittedAt: submission.submittedAt,
+      reviewedAt: submission.reviewedAt,
+    });
+    student.totalSubmissions += 1;
+    if (submission.status === "reviewed" && submission.score != null) {
+      student.reviewedCount += 1;
+    }
+  });
+
+  data.progress.forEach((progress) => {
+    const name = progress.studentName;
+    if (!studentMap.has(name)) {
+      studentMap.set(name, {
+        studentName: name,
+        risk: progress.risk,
+        className: "未知班级",
+        submissions: [],
+        reviewedCount: 0,
+        totalSubmissions: 0,
+        averageScore: 0,
+      });
+    }
+    const student = studentMap.get(name);
+    student.risk = progress.risk;
+    const classInfo = data.classes.find((entry) => entry.id === progress.classId);
+    if (classInfo) student.className = classInfo.name;
+  });
+
+  const result = Array.from(studentMap.values()).map((student) => {
+    const reviewedScores = student.submissions.filter(
+      (item) => item.status === "reviewed" && item.score != null,
+    );
+    const avg = reviewedScores.length
+      ? Math.round(
+          reviewedScores.reduce((sum, item) => sum + Number(item.score), 0) / reviewedScores.length,
+        )
+      : 0;
+    return {
+      ...student,
+      averageScore: avg,
+      submissions: student.submissions.sort((a, b) =>
+        a.submittedAt.localeCompare(b.submittedAt),
+      ),
+    };
+  });
+
+  return result.sort((a, b) => a.studentName.localeCompare(b.studentName, "zh-CN"));
+}
+
 function sendOverview(res) {
   const data = readData();
   sendJson(res, 200, {
@@ -371,6 +444,10 @@ async function handleApi(req, res, pathname) {
       else data.progress.push(progress);
       writeData(data);
       return sendJson(res, index >= 0 ? 200 : 201, progress);
+    }
+
+    if (req.method === "GET" && pathname === "/api/student-summary") {
+      return sendJson(res, 200, { students: buildStudentSummary(data) });
     }
 
     sendJson(res, 404, { message: "接口不存在" });

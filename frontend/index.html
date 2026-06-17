@@ -24,6 +24,7 @@
           <button class="tab" data-tab="assignment">作业</button>
           <button class="tab" data-tab="submission">提交批改</button>
           <button class="tab" data-tab="progress">学习进度</button>
+          <button class="tab" data-tab="studentSummary">成绩汇总</button>
         </nav>
 
         <div class="panel active" id="schedulePanel">
@@ -76,6 +77,29 @@
             <button type="submit">更新进度</button>
           </form>
           <div class="list" id="progressList"></div>
+        </div>
+
+        <div class="panel" id="studentSummaryPanel">
+          <div class="summary-header">
+            <h2>学生成绩汇总</h2>
+            <p class="muted">以学生为主线，横向展示所有作业的得分、批改状态与时间。底部统计每位学生的平均分（仅计入已批改条目）。</p>
+          </div>
+          <div class="summary-table-wrap">
+            <table class="summary-table" id="studentSummaryTable">
+              <thead>
+                <tr>
+                  <th>学生姓名</th>
+                  <th>班级</th>
+                  <th>作业</th>
+                  <th>得分</th>
+                  <th>状态</th>
+                  <th>批改时间</th>
+                </tr>
+              </thead>
+              <tbody id="studentSummaryBody"></tbody>
+              <tfoot id="studentSummaryFoot"></tfoot>
+            </table>
+          </div>
         </div>
       </section>
     </main>
